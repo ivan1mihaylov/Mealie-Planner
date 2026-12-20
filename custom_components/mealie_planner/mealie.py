@@ -27,6 +27,7 @@ class MealieClient:
         self.url = url.rstrip("/")
         self._headers = {"Authorization": f"Bearer {token}"}
         self._group: str | None = None
+        self._household: set[str] = set()
 
     async def _request(
         self,
@@ -64,6 +65,11 @@ class MealieClient:
         if not isinstance(user, dict):
             raise PlannerError("Адресът не е Mealie API.", "cannot_connect")
         self._group = user.get("groupSlug") or self._group
+        # Foods are marked as at home per household, by slug (or, in some
+        # versions, by id), so both are kept.
+        self._household = {
+            value for value in (user.get("householdSlug"), user.get("householdId")) if value
+        } or self._household
 
     async def group(self) -> str:
         """The group slug, for links into Mealie."""
@@ -107,6 +113,22 @@ class MealieClient:
 
     async def foods(self) -> list[dict[str, Any]]:
         return await self._all("/api/foods")
+
+    async def on_hand(self) -> set[str]:
+        """The names of the foods this household has marked as at home in Mealie.
+
+        Mealie keeps "on hand" per household (Data → Foods → On hand), and its
+        own shopping lists skip those foods; so does the week's product list.
+        """
+        if not self._household:
+            await self.check()
+        return {
+            food["name"]
+            for food in await self.foods()
+            if isinstance(food, dict)
+            and food.get("name")
+            and self._household & set(food.get("householdsWithIngredientFood") or [])
+        }
 
     async def mealplans(self, start: str, end: str, *, week_entries: bool = False) -> list[dict[str, Any]]:
         """Meal plan entries between two ISO dates, both included.

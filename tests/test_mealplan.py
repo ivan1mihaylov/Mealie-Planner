@@ -36,6 +36,9 @@ class FakeMealie:
     async def group(self):
         return "home"
 
+    async def on_hand(self):
+        return set()
+
     async def mealplans(self, start, end, *, week_entries=False):
         self.asked.append((start, end, week_entries))
         # Returned either way, as a Mealie that does not know the parameter might.

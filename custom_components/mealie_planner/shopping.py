@@ -99,6 +99,19 @@ def basket(
     return result
 
 
+def mark_on_hand(items: list[dict[str, Any]], on_hand: set[str]) -> None:
+    """Mark the products whose food is at home, as Mealie's "on hand" says.
+
+    `on_hand` holds normalized food names. An ingredient matches by its food,
+    or by its name when it has none. Such a product is still listed - a
+    recipe may need more than is left - but apart, and not picked by "all on
+    sale".
+    """
+    for item in items:
+        names = (item.get("food"), item.get("name"))
+        item["on_hand"] = any(normalize(name) in on_hand for name in names if name)
+
+
 def home_shop(name: str, list_items: list[dict[str, Any]]) -> str | None:
     """The shop HomeBasket Lists keeps a product under, when it is on no offer.
 

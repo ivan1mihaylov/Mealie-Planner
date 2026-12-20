@@ -132,7 +132,11 @@ async def main():
     async def group():
         return "home"
 
+    async def nothing_at_home():
+        return set()
+
     service.mealie.group = group
+    service.mealie.on_hand = nothing_at_home
     service.recipes.recipes = {r["id"]: r for r in (salmon, salad, beans)}
     service.book = OfferBook({"offers": {o["id"]: o for o in OFFERS}})
     week = date(2026, 10, 5)
@@ -213,7 +217,11 @@ async def without_homebasket():
     async def group():
         return "home"
 
+    async def nothing_at_home():
+        return set()
+
     service.mealie.group = group
+    service.mealie.on_hand = nothing_at_home
     service.recipes.recipes = {r["id"]: r for r in (salmon, salad)}
     service.book = OfferBook({"offers": {o["id"]: o for o in OFFERS}})
     week = date(2026, 10, 5)

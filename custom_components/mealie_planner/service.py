@@ -62,9 +62,12 @@ from .recipes import RecipeIndex
 from .sources import billa, brochures, kaufland, lidl
 from .sources import common as source_common
 from .sources.common import MAX_HEADER, SourceError, describe_page, fetch_bytes, fetch_each_profile
-from .text import iso
+from .text import iso, normalize
 
 _LOGGER = logging.getLogger(__name__)
+
+# How long the foods marked as at home in Mealie are trusted before asking again.
+ON_HAND_EVERY = timedelta(minutes=5)
 
 _STORE_VERSION = 1
 _RECIPES_FRESH = timedelta(minutes=30)
@@ -110,6 +113,10 @@ class PlannerService:
         self._recipes_lock = asyncio.Lock()
         self.refreshing = False
         self.last_refresh: dict[str, Any] = {}
+        # Foods marked as at home in Mealie, normalized, and when they were read.
+        self.on_hand: set[str] = set()
+        self.on_hand_read: Any = None
+        self.on_hand_error: str | None = None
 
     async def async_load(self) -> None:
         self.book = OfferBook(await self._offers_store.async_load())
@@ -632,7 +639,25 @@ class PlannerService:
         view["saved"] = {"written": written, "removed": removed}
         return view
 
+    async def _async_read_on_hand(self) -> None:
+        """Read which foods are at home, at most every ON_HAND_EVERY.
+
+        A Mealie that cannot be asked leaves the last answer in place: the
+        product list is still worth showing without it.
+        """
+        now = dt_util.utcnow()
+        if self.on_hand_read is not None and now - self.on_hand_read < ON_HAND_EVERY:
+            return
+        self.on_hand_read = now
+        try:
+            self.on_hand = {normalize(name) for name in await self.mealie.on_hand()}
+            self.on_hand_error = None
+        except PlannerError as exc:
+            self.on_hand_error = str(exc)
+            _LOGGER.debug("Foods at home not read: %s", exc)
+
     async def async_view(self, start: date) -> dict[str, Any]:
+        await self._async_read_on_hand()
         draft = self._draft(start)
         rules = self.settings["rules"]
         index = self._week_offers(start)
@@ -694,6 +719,7 @@ class PlannerService:
             {zone: self._zone_name(zone) for zone in zones},
             draft.get("overrides"),
         )
+        shopping.mark_on_hand(items, self.on_hand)
         shopping.prune(draft, items)
         return items
 
