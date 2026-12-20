@@ -1,3 +1,4 @@
 - **Servings multipliers from Mealie.** A meal whose servings are multiplied in Mealie's meal planner now counts that many times in the week's products, and shows ×2 (or whatever it is) on the meal. Changing the recipe of such a meal keeps the multiplier, also when it is saved to Mealie. Needs Mealie 3.29 or later; with an older Mealie, nothing changes.
 - **Whole-week entries.** Mealie 3.30 and later can plan a recipe for the whole week rather than a day. Such entries no longer risk appearing as a day's meal, and their recipes count as cooked when avoiding repeats.
 - **Order within a day.** When a day has two entries for the same meal, the one arranged first in Mealie (3.32 and later) is the one shown.
+- **README:** installing from the Marketplace, which replaced HACS in Home Assistant 2026.11, and Home Assistant 2026.12.2 or later is recommended for its security fix.

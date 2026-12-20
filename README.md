@@ -50,10 +50,17 @@ already uses (`hass.data["homebasket_lists_api"]`). HomeBasket Lists is
 optional: without it, planning and offers still work, and only the **Add to
 list** buttons are disabled.
 
-## Install from HACS
+## Install from the Marketplace
 
-1. HACS → three-dot menu → **Custom repositories** → add
-   `https://github.com/ivan1mihaylov/Mealie-Planner` as **Integration**.
+Since Home Assistant 2026.11, HACS is part of Home Assistant as the
+**Marketplace**. Home Assistant 2026.12.2 or later is recommended: earlier
+versions use a JSON library with critical security flaws.
+
+1. Settings → **Marketplace** → add
+   `https://github.com/ivan1mihaylov/Mealie-Planner` as a custom repository of
+   type **Integration**. Custom repositories need the Marketplace connected to
+   GitHub. With HACS on an older Home Assistant: HACS → three-dot menu →
+   **Custom repositories**, the same URL, **Integration**.
 2. Install Mealie Planner, then restart Home Assistant.
 3. Settings → Devices & services → Add integration → **Mealie Planner**.
 4. Enter the Mealie URL and a Mealie API token. On Home Assistant OS, a running
@@ -277,7 +284,7 @@ for t in tests/test_*.py; do python3 "$t" || break; done
 
 `manifest.json` carries the version. Update it, then run **Actions → Release**
 with the matching version. The workflow creates a `vX.Y.Z` GitHub Release for
-HACS. **Validate** runs HACS, hassfest, syntax checks and the tests on every
+the Marketplace (HACS). **Validate** runs HACS, hassfest, syntax checks and the tests on every
 push and pull request.
 
 ## License
