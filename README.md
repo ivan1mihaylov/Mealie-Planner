@@ -50,10 +50,17 @@ already uses (`hass.data["homebasket_lists_api"]`). HomeBasket Lists is
 optional: without it, planning and offers still work, and only the **Add to
 list** buttons are disabled.
 
-## Install from HACS
+## Install from the Marketplace
 
-1. HACS → three-dot menu → **Custom repositories** → add
-   `https://github.com/ivan1mihaylov/Mealie-Planner` as **Integration**.
+Since Home Assistant 2026.11, HACS is part of Home Assistant as the
+**Marketplace**. Home Assistant 2026.12.2 or later is recommended: earlier
+versions use a JSON library with critical security flaws.
+
+1. Settings → **Marketplace** → add
+   `https://github.com/ivan1mihaylov/Mealie-Planner` as a custom repository of
+   type **Integration**. Custom repositories need the Marketplace connected to
+   GitHub. With HACS on an older Home Assistant: HACS → three-dot menu →
+   **Custom repositories**, the same URL, **Integration**.
 2. Install Mealie Planner, then restart Home Assistant.
 3. Settings → Devices & services → Add integration → **Mealie Planner**.
 4. Enter the Mealie URL and a Mealie API token. On Home Assistant OS, a running
@@ -70,6 +77,9 @@ Create a long-lived API token in Mealie under your profile → API Tokens. Enter
 a URL reachable **from Home Assistant Core**, for example
 `http://<mealie-host>:9000`. Recipe links and pictures in the panel use the
 same URL, so a URL your browser can also reach works best.
+
+Servings multipliers on meal plan entries need Mealie 3.29 or later. Mealie
+3.33 or later is recommended for its security fixes.
 
 ### AI (optional)
 
@@ -201,6 +211,12 @@ is yours.
 
 - The products are the ingredients of the planned recipes, added up by food
   and unit. Water is left out.
+- A meal whose servings are multiplied in Mealie's meal planner (×2, for
+  guests) counts that many times, and shows the multiplier. It belongs to the
+  meal: changing the recipe keeps it, and clearing the meal drops it.
+- Mealie's entries for a whole week rather than a day are not shown in the
+  week, but their recipes count as cooked when avoiding repeats. When a day
+  has two entries for the same meal, the one arranged first in Mealie is shown.
 - Each product is matched against the offers valid that week, by the generic
   food ("сьомга") and by the product name. The lowest price per kg or litre
   wins.
@@ -268,7 +284,7 @@ for t in tests/test_*.py; do python3 "$t" || break; done
 
 `manifest.json` carries the version. Update it, then run **Actions → Release**
 with the matching version. The workflow creates a `vX.Y.Z` GitHub Release for
-HACS. **Validate** runs HACS, hassfest, syntax checks and the tests on every
+the Marketplace (HACS). **Validate** runs HACS, hassfest, syntax checks and the tests on every
 push and pull request.
 
 ## License

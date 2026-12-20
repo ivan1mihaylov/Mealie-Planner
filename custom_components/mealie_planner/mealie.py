@@ -108,18 +108,25 @@ class MealieClient:
     async def foods(self) -> list[dict[str, Any]]:
         return await self._all("/api/foods")
 
-    async def mealplans(self, start: str, end: str) -> list[dict[str, Any]]:
-        """Meal plan entries between two ISO dates, both included."""
-        return await self._all(
-            "/api/households/mealplans", {"start_date": start, "end_date": end}
-        )
+    async def mealplans(self, start: str, end: str, *, week_entries: bool = False) -> list[dict[str, Any]]:
+        """Meal plan entries between two ISO dates, both included.
 
-    async def add_mealplan(self, date: str, entry_type: str, recipe_id: str) -> dict[str, Any]:
-        return await self._request(
-            "POST",
-            "/api/households/mealplans",
-            json={"date": date, "entryType": entry_type, "recipeId": recipe_id, "title": "", "text": ""},
-        )
+        Entries for a whole week rather than a day (Mealie 3.30 and later) are
+        only included when asked for; older versions ignore the parameter.
+        """
+        params = {"start_date": start, "end_date": end}
+        if week_entries:
+            params["include_week_entries"] = "true"
+        return await self._all("/api/households/mealplans", params)
+
+    async def add_mealplan(
+        self, date: str, entry_type: str, recipe_id: str, scale: float | None = None
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {"date": date, "entryType": entry_type, "recipeId": recipe_id, "title": "", "text": ""}
+        # Only Mealie 3.29 and later scale an entry, and only they report one to keep.
+        if scale and scale != 1:
+            body["recipeScale"] = scale
+        return await self._request("POST", "/api/households/mealplans", json=body)
 
     async def delete_mealplan(self, plan_id: Any) -> None:
         try:

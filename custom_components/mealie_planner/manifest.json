@@ -5,6 +5,9 @@
     "hassio",
     "homebasket_lists"
   ],
+  "categories": [
+    "productivity_information.shopping_groceries"
+  ],
   "codeowners": [
     "@ivan1mihaylov"
   ],
@@ -22,5 +25,5 @@
   "issue_tracker": "https://github.com/ivan1mihaylov/Mealie-Planner/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.1.11"
+  "version": "0.1.12"
 }

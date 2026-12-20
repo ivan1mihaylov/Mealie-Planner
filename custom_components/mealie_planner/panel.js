@@ -35,7 +35,7 @@ const TEXT = {
     saved: "Записано", changed: "Променено", add: "Добави", change: "Смени", clear: "Махни",
     lock: "Заключи", unlock: "Отключи", move: "Размени", moveHint: "Избери хранене, с което да размениш.",
     empty: "Празно", pickTitle: "Рецепта за {slot}", search: "Търси рецепта…", needed: "нужна за правилата",
-    onSale: "{n} в промоция", noRecipes: "Няма рецепти.", open: "Отвори в Mealie",
+    onSale: "{n} в промоция", scaled: "Порциите са умножени по {n} в Mealie, а с тях и продуктите", noRecipes: "Няма рецепти.", open: "Отвори в Mealie",
     rulesTitle: "Правила", notice_ai_failed: "AI не успя; седмицата е съставена локално.",
     savedMsg: "Записани {written}, премахнати {removed} в Mealie.", nothingPlanned: "Седмицата още е празна. Натисни „Състави седмицата“.",
     state_ok: "изпълнено", state_missing: "не е изпълнено", state_short: "по възможност", state_over: "над максимума",
@@ -74,7 +74,7 @@ const TEXT = {
     saved: "Saved", changed: "Changed", add: "Add", change: "Change", clear: "Remove",
     lock: "Lock", unlock: "Unlock", move: "Swap", moveHint: "Choose the meal to swap with.",
     empty: "Empty", pickTitle: "Recipe for {slot}", search: "Search recipes…", needed: "needed for the rules",
-    onSale: "{n} on sale", noRecipes: "No recipes.", open: "Open in Mealie",
+    onSale: "{n} on sale", scaled: "Servings multiplied by {n} in Mealie, and the products with them", noRecipes: "No recipes.", open: "Open in Mealie",
     rulesTitle: "Rules", notice_ai_failed: "AI failed; the week was planned locally.",
     savedMsg: "{written} written, {removed} removed in Mealie.", nothingPlanned: "The week is empty. Press “Plan the week”.",
     state_ok: "met", state_missing: "not met", state_short: "if possible", state_over: "over the maximum",
@@ -521,11 +521,13 @@ class MealiePlannerPanel extends HTMLElement {
     const url = this._recipeUrl(recipe);
     const flags = (recipe.flags || []).map((flag) => `<span class="badge">${esc(names[flag] || flag)}</span>`).join("");
     const sale = recipe.sale && recipe.sale.length ? `<span class="badge sale" title="${esc(recipe.sale.join(", "))}">🏷 ${esc(this.t("onSale", { n: recipe.sale.length }))}</span>` : "";
+    const times = slot.scale ? String(Number(slot.scale.toFixed(2))) : "";
+    const scale = times ? `<span class="badge" title="${esc(this.t("scaled", { n: times }))}">×${esc(times)}</span>` : "";
     return `<div class="${cls}" data-slot="${esc(slot.key)}" ${target ? `data-action="drop"` : ""}>
       ${this._thumb(recipe)}
       <div class="body">${meal}
         ${url ? `<a class="name" href="${esc(url)}" target="_blank" rel="noreferrer">${esc(recipe.name)}</a>` : `<span class="name">${esc(recipe.name)}</span>`}
-        <div class="badges">${flags}${sale}</div>
+        <div class="badges">${scale}${flags}${sale}</div>
         ${slot.reason ? `<div class="reason">${esc(slot.reason)}</div>` : ""}
         <div class="tools">
           <button data-action="pick" data-slot="${esc(slot.key)}" title="${this.t("change")}">${icon("edit")}</button>
