@@ -5,6 +5,9 @@
     "hassio",
     "homebasket_lists"
   ],
+  "categories": [
+    "productivity_information.shopping_groceries"
+  ],
   "codeowners": [
     "@ivan1mihaylov"
   ],
