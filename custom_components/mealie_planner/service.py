@@ -455,10 +455,13 @@ class PlannerService:
         """Bring in what Mealie already has planned that week."""
         end = start + timedelta(days=6)
         entries = await self.mealie.mealplans(start.isoformat(), end.isoformat())
+        # Mealie keeps the order entries are arranged in within a day (3.32 and later).
+        entries = sorted(entries, key=lambda entry: (str(entry.get("date") or ""), _position(entry)))
         seen: set[str] = set()
         for entry in entries:
             recipe_id = entry.get("recipeId") or (entry.get("recipe") or {}).get("id")
-            if not recipe_id or not entry.get("date"):
+            # An entry for the whole week has no day's slot.
+            if not recipe_id or not entry.get("date") or entry.get("endDate"):
                 continue
             key = f"{entry['date']}|{entry.get('entryType') or 'dinner'}"
             if key in seen:
@@ -468,6 +471,13 @@ class PlannerService:
             unchanged = slot.get("recipe") in (None, slot.get("saved_recipe"))
             slot["mealie_id"] = entry.get("id")
             slot["saved_recipe"] = recipe_id
+            # The servings multiplier set in Mealie belongs to the meal, so it
+            # stays when the recipe in this slot is changed.
+            scale = _scale(entry)
+            if scale != 1:
+                slot["scale"] = scale
+            else:
+                slot.pop("scale", None)
             if unchanged:
                 slot["recipe"] = recipe_id
         # Entries deleted in Mealie are no longer saved.
@@ -477,6 +487,7 @@ class PlannerService:
                     slot["recipe"] = None
                 slot["mealie_id"] = None
                 slot["saved_recipe"] = None
+                slot.pop("scale", None)
 
     def _week_offers(self, start: date) -> OfferIndex:
         return OfferIndex(self.book.in_period(start, start + timedelta(days=6)))
@@ -493,7 +504,9 @@ class PlannerService:
         weeks = int(self.settings.get("recent_weeks", 2))
         if weeks <= 0:
             return set()
-        entries = await self.mealie.mealplans((start - timedelta(weeks=weeks)).isoformat(), (start - timedelta(days=1)).isoformat())
+        entries = await self.mealie.mealplans(
+            (start - timedelta(weeks=weeks)).isoformat(), (start - timedelta(days=1)).isoformat(), week_entries=True
+        )
         return {entry.get("recipeId") for entry in entries if entry.get("recipeId")}
 
     async def async_week(self, start: date) -> dict[str, Any]:
@@ -608,10 +621,12 @@ class PlannerService:
                 slot["saved_recipe"] = None
                 removed += 1
             if slot.get("recipe"):
-                created = await self.mealie.add_mealplan(day, meal, slot["recipe"])
+                created = await self.mealie.add_mealplan(day, meal, slot["recipe"], slot.get("scale"))
                 slot["mealie_id"] = (created or {}).get("id")
                 slot["saved_recipe"] = slot["recipe"]
                 written += 1
+            else:
+                slot.pop("scale", None)
         await self._save_drafts()
         view = await self.async_view(start)
         view["saved"] = {"written": written, "removed": removed}
@@ -645,6 +660,7 @@ class PlannerService:
                 "saved": slot.get("saved_recipe") is not None and slot.get("recipe") == slot.get("saved_recipe"),
                 "changed": slot.get("recipe") != slot.get("saved_recipe"),
                 "reason": (draft.get("reasons") or {}).get(key),
+                "scale": slot.get("scale") if recipe else None,
             })
         items = self._basket(start, draft, index)
         return {
@@ -663,8 +679,11 @@ class PlannerService:
 
     # --- The week's products --------------------------------------------------
     def _basket(self, start: date, draft: dict[str, Any], index: OfferIndex) -> list[dict[str, Any]]:
-        recipes = [self.recipes.by_id(slot.get("recipe")) for slot in draft["slots"].values()]
-        recipes = [recipe for recipe in recipes if recipe]
+        recipes = []
+        for slot in draft["slots"].values():
+            recipe = self.recipes.by_id(slot.get("recipe"))
+            if recipe:
+                recipes.append({**recipe, "scale": slot["scale"]} if slot.get("scale") else recipe)
         items = shopping.basket(recipes, index, draft.get("overrides"), set(draft.get("checked") or []))
         list_items = self._list_items()
         zones = {item["store"] for item in list_items if item.get("store")}
@@ -840,6 +859,22 @@ class PlannerService:
         if not query:
             ranked.sort(key=lambda item: (-item["needed"], -item["score"], item["name"] or ""))
         return ranked[:60]
+
+
+def _scale(entry: dict[str, Any]) -> float:
+    """The servings multiplier of a meal plan entry; 1 when Mealie has none."""
+    try:
+        scale = float(entry.get("recipeScale") or 1)
+    except (TypeError, ValueError):
+        return 1.0
+    return scale if scale > 0 else 1.0
+
+
+def _position(entry: dict[str, Any]) -> int:
+    try:
+        return int(entry.get("position") or 0)
+    except (TypeError, ValueError):
+        return 0
 
 
 def _read_file(path: str) -> bytes:

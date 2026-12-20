@@ -27,9 +27,14 @@ def _price_order(offer: dict[str, Any]) -> tuple:
 
 
 def aggregate(recipes: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The ingredients of the planned recipes, added up by food and unit."""
+    """The ingredients of the planned recipes, added up by food and unit.
+
+    A recipe's "scale" is how many times it is cooked: Mealie's servings
+    multiplier on the meal plan entry.
+    """
     items: dict[str, dict[str, Any]] = {}
     for recipe in recipes:
+        scale = recipe.get("scale") or 1
         for line in recipe.get("ingredients") or []:
             name = (line.get("food") or line.get("text") or "").strip()
             if not name or normalize(name) in _WATER or not stems(name):
@@ -47,7 +52,7 @@ def aggregate(recipes: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     "recipes": [],
                 }
             if line.get("quantity"):
-                item["quantity"] += float(line["quantity"])
+                item["quantity"] += float(line["quantity"]) * scale
             else:
                 item["unknown_quantity"] = True
             if recipe.get("name") and recipe["name"] not in item["recipes"]:

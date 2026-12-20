@@ -71,6 +71,9 @@ a URL reachable **from Home Assistant Core**, for example
 `http://<mealie-host>:9000`. Recipe links and pictures in the panel use the
 same URL, so a URL your browser can also reach works best.
 
+Servings multipliers on meal plan entries need Mealie 3.29 or later. Mealie
+3.33 or later is recommended for its security fixes.
+
 ### AI (optional)
 
 Mealie keeps its OpenAI key to itself, so Mealie Planner has its own. Use the
@@ -201,6 +204,12 @@ is yours.
 
 - The products are the ingredients of the planned recipes, added up by food
   and unit. Water is left out.
+- A meal whose servings are multiplied in Mealie's meal planner (×2, for
+  guests) counts that many times, and shows the multiplier. It belongs to the
+  meal: changing the recipe keeps it, and clearing the meal drops it.
+- Mealie's entries for a whole week rather than a day are not shown in the
+  week, but their recipes count as cooked when avoiding repeats. When a day
+  has two entries for the same meal, the one arranged first in Mealie is shown.
 - Each product is matched against the offers valid that week, by the generic
   food ("сьомга") and by the product name. The lowest price per kg or litre
   wins.
