@@ -211,6 +211,12 @@ is yours.
 
 - The products are the ingredients of the planned recipes, added up by food
   and unit. Water is left out.
+- Foods marked as **on hand** in Mealie (Data Management → Foods, per household) are
+  listed apart, last, under **At home**: Mealie's own shopping lists skip
+  them, and salt or oil need not be bought every week. They stay listed,
+  because a recipe may need more than is left — tick one to add it anyway.
+  **Select all on sale** leaves them out. Mealie is asked again at most every
+  five minutes.
 - A meal whose servings are multiplied in Mealie's meal planner (×2, for
   guests) counts that many times, and shows the multiplier. It belongs to the
   meal: changing the recipe keeps it, and clearing the meal drops it.
@@ -279,6 +285,12 @@ for t in tests/test_*.py; do python3 "$t" || break; done
 
 `tools/probe.py` runs the shop sources against the live sites (needs
 `pip install aiohttp`).
+
+For an issue report, **Settings → Devices & services → Mealie Planner → ⋮ →
+Download diagnostics** gives the settings (without the Mealie token or the AI
+key), how many recipes and offers there are, how each shop's sources answered
+the last time, and whether Mealie answers about the foods at home — without
+the recipes, offers or plans themselves.
 
 ## Releases
 

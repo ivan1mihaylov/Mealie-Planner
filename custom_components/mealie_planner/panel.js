@@ -40,6 +40,7 @@ const TEXT = {
     savedMsg: "Записани {written}, премахнати {removed} в Mealie.", nothingPlanned: "Седмицата още е празна. Натисни „Състави седмицата“.",
     state_ok: "изпълнено", state_missing: "не е изпълнено", state_short: "по възможност", state_over: "над максимума",
     basketEmpty: "Планът още няма рецепти, затова няма и продукти.", noShop: "Без магазин",
+    atHome: "Имаш вкъщи", atHomeHint: "Отбелязани в Mealie като налични у дома. Отметни някой, ако все пак трябва.",
     selectSale: "Избери всички в промоция", selectNone: "Изчисти избора", addToList: "Добави в списъка ({n})",
     added: "Добавени {n} в списъка.", listMissing: "Инсталирай HomeBasket Lists, за да добавяш в списък.",
     listPick: "Списък", homeShop: "Не е в промоция; купува се тук според HomeBasket Lists", recipesFor: "за", byHand: "избрано ръчно", matches: "{n} подходящи",
@@ -79,6 +80,7 @@ const TEXT = {
     savedMsg: "{written} written, {removed} removed in Mealie.", nothingPlanned: "The week is empty. Press “Plan the week”.",
     state_ok: "met", state_missing: "not met", state_short: "if possible", state_over: "over the maximum",
     basketEmpty: "The plan has no recipes yet, so there are no products.", noShop: "No shop",
+    atHome: "At home", atHomeHint: "Marked as on hand in Mealie. Tick one if you need more anyway.",
     selectSale: "Select all on sale", selectNone: "Clear selection", addToList: "Add to list ({n})",
     added: "{n} added to the list.", listMissing: "Install HomeBasket Lists to add to a list.",
     listPick: "List", homeShop: "Not on sale; bought here according to HomeBasket Lists", recipesFor: "for", byHand: "picked by hand", matches: "{n} matching",
@@ -583,17 +585,20 @@ class MealiePlannerPanel extends HTMLElement {
     const lists = view.lists || { available: false, lists: [] };
     const checked = items.filter((item) => item.checked);
     const sum = checked.reduce((total, item) => total + (item.offer ? item.offer.price : 0), 0);
-    // The three shops first, then shops HomeBasket Lists keeps products under, then none.
+    // The three shops first, then shops HomeBasket Lists keeps products under,
+    // then none - and last what Mealie says is at home already.
     const groups = { lidl: [], kaufland: [], billa: [] };
     const names = {};
     for (const item of items) {
-      const shop = item.shop || "none";
-      if (item.shop_name) names[shop] = item.shop_name;
+      const shop = item.on_hand ? "home" : item.shop || "none";
+      if (item.shop_name && !item.on_hand) names[shop] = item.shop_name;
       (groups[shop] = groups[shop] || []).push(item);
     }
-    const none = groups.none || [];
-    delete groups.none;
-    groups.none = none;
+    for (const last of ["none", "home"]) {
+      const members = groups[last] || [];
+      delete groups[last];
+      groups[last] = members;
+    }
     const listSelect = lists.available && lists.lists.length > 1
       ? `<select id="listpick">${lists.lists.map((list) => `<option value="${esc(list.entry_id)}" ${(this._listEntry || lists.entry_id) === list.entry_id ? "selected" : ""}>${esc(list.name)}</option>`).join("")}</select>` : "";
     const html = [`${nav}
@@ -606,8 +611,10 @@ class MealiePlannerPanel extends HTMLElement {
     for (const [chain, members] of Object.entries(groups)) {
       if (!members.length) continue;
       const color = CHAIN_COLORS[chain] || "var(--mp-muted)";
-      html.push(`<section class="group"><h3><span class="dot" style="background:${color}"></span>${esc(CHAINS[chain] || names[chain] || this.t("noShop"))}
-        <span class="muted">(${members.length})</span></h3>${members.map((item) => this._itemHtml(item)).join("")}</section>`);
+      const title = chain === "home" ? this.t("atHome") : CHAINS[chain] || names[chain] || this.t("noShop");
+      const hint = chain === "home" ? `<p class="muted">${esc(this.t("atHomeHint"))}</p>` : "";
+      html.push(`<section class="group${chain === "home" ? " home" : ""}"><h3><span class="dot" style="background:${color}"></span>${esc(title)}
+        <span class="muted">(${members.length})</span></h3>${hint}${members.map((item) => this._itemHtml(item)).join("")}</section>`);
     }
     return html.join("");
   }
@@ -963,7 +970,7 @@ class MealiePlannerPanel extends HTMLElement {
         break;
       }
       case "select-sale": {
-        const keys = this._view.basket.filter((item) => item.offer).map((item) => item.key);
+        const keys = this._view.basket.filter((item) => item.offer && !item.on_hand).map((item) => item.key);
         await this._run(target, () => this._setView(this._ws("shopping/check", { week, keys, checked: true })));
         break;
       }
